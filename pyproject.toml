@@ -1,0 +1,25 @@
+[project]
+name = "SignalReach"
+version = "0.1.0"
+description = "AI outreach proposal generator"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "beautifulsoup4>=4.13.0",
+    "ddgs>=9.11.2",
+    "lxml>=5.3.0",
+    "mistralai>=1.12.4",
+    "pdfminer-six>=20231228",
+    "pydantic>=2.10.0",
+    "python-dotenv>=1.0.1",
+    "requests>=2.32.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+]
+
+[tool.pytest.ini_options]
+addopts = "-p no:cacheprovider"
+norecursedirs = [".pytest_tmp", "pytest-cache-files-*"]
