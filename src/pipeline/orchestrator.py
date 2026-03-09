@@ -9,9 +9,9 @@ from src.context.context_builder import ContextBuilder
 from src.crawler.site_crawler import SiteCrawler
 from src.crawler.sitemap_fetcher import SitemapFetcher
 from src.discovery.company_search import CompanySearcher
+from src.llm.contact_extractor import CompanyContactExtractor
 from src.discovery.verification import prompt_for_website_confirmation
 from src.llm.mistral_client import MistralClient
-from src.parser.html_parser import clean_html_text
 from src.parser.pdf_reader import PdfReader
 from src.prompts.proposal_prompt import PromptBuilder
 from src.utils.config import AppConfig
@@ -69,15 +69,26 @@ class OutreachOrchestrator:
         if not state.crawled_pages:
             self.crawl(company_name, state_file)
             state = self._load_state(company_name, state_file)
+        if not self._config.mistral_api_key:
+            raise ValueError("MISTRAL_API_KEY is required for the extract-company step.")
 
         sections: list[str] = []
         for page in state.crawled_pages:
-            sections.append(f"# {page.title or page.url}\n{clean_html_text(page.html)}")
+            sections.append(f"# {page.title or page.url}\nURL: {page.url}\n{page.cleaned_text}")
+
+        contact_profile = CompanyContactExtractor(
+            MistralClient(self._config.mistral_api_key, self._config.mistral_model)
+        ).extract(
+            company_name=company_name,
+            verified_url=self._require_verified_url(state.verification),
+            cleaned_site_text="\n\n".join(sections).strip(),
+        )
         state.company_research = CompanyResearch(
             company_name=company_name,
             verified_url=self._require_verified_url(state.verification),
             page_count=len(state.crawled_pages),
             cleaned_text="\n\n".join(sections).strip(),
+            contact_profile=contact_profile,
         )
         self._output_manager.save_research(state.company_research)
         self._save_state(state, state_file)
@@ -94,7 +105,12 @@ class OutreachOrchestrator:
             self.extract_company(company_name, state_file)
             state = self._load_state(company_name, state_file)
         agency_documents = self._pdf_reader.read_folder(self._config.agency_docs_dir)
-        state.combined_context = self._context_builder.build(state.company_research, agency_documents)
+        state.combined_context = self._context_builder.build(
+            state.company_research,
+            agency_documents,
+            self._config.agency_context_mode,
+            self._config.agency_context_char_limit,
+        )
         self._save_state(state, state_file)
         return state.to_dict()
 

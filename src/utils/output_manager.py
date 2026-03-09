@@ -19,11 +19,40 @@ class OutputManager:
     def save_research(self, research: CompanyResearch) -> Path:
         path = self._output_dir / "research" / f"{self.slugify(research.company_name)}.md"
         path.parent.mkdir(parents=True, exist_ok=True)
+        details_block = "\n".join(
+            [
+                f"Summary: {research.contact_profile.summary or 'Not found'}",
+                f"Emails: {', '.join(research.contact_profile.emails) or 'Not found'}",
+                f"Phones: {', '.join(research.contact_profile.phone_numbers) or 'Not found'}",
+                f"Addresses: {' | '.join(research.contact_profile.addresses) or 'Not found'}",
+                f"Social links: {', '.join(research.contact_profile.social_links) or 'Not found'}",
+                f"Contact pages: {', '.join(research.contact_profile.contact_pages) or 'Not found'}",
+                f"Booking links: {', '.join(research.contact_profile.booking_links) or 'Not found'}",
+                f"Forms: {', '.join(research.contact_profile.forms) or 'Not found'}",
+            ]
+        )
+        people = "\n".join(
+            (
+                f"- {person.name}"
+                f" | role: {person.role or 'Unknown'}"
+                f" | email: {person.email or 'Unknown'}"
+                f" | phone: {person.phone or 'Unknown'}"
+                f" | linkedin: {person.linkedin or 'Unknown'}"
+                f" | source: {person.source_page or 'Unknown'}"
+                f" | notes: {person.notes or 'None'}"
+            )
+            for person in research.contact_profile.people
+        ) or "- Not found"
         path.write_text(
             (
                 f"# {research.company_name}\n\n"
                 f"Website: {research.verified_url}\n"
                 f"Pages: {research.page_count}\n\n"
+                "## Contact Summary\n\n"
+                f"{details_block}\n\n"
+                "## Named Contacts\n\n"
+                f"{people}\n\n"
+                "## Cleaned Content\n\n"
                 f"{research.cleaned_text}\n"
             ),
             encoding="utf-8",
@@ -59,6 +88,8 @@ class OutputManager:
                 f"Website: {verified_url}\n\n"
                 "## Outreach Email\n\n"
                 f"{bundle.outreach_email}\n\n"
+                "## Proposal Outline\n\n"
+                f"{bundle.proposal_outline}\n\n"
                 "## Proposal\n\n"
                 f"{bundle.proposal}\n\n"
                 "## Suggestions\n\n"

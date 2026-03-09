@@ -19,6 +19,8 @@ class AppConfig(BaseModel):
     mistral_model: str = Field(alias="MISTRAL_MODEL")
     crawl_max_pages: int = Field(alias="CRAWL_MAX_PAGES")
     crawl_max_depth: int = Field(alias="CRAWL_MAX_DEPTH")
+    agency_context_mode: str = Field(alias="AGENCY_CONTEXT_MODE")
+    agency_context_char_limit: int = Field(alias="AGENCY_CONTEXT_CHAR_LIMIT")
     python_version: str = platform.python_version()
 
     def ensure_directories(self) -> None:
@@ -43,6 +45,8 @@ def load_config() -> AppConfig:
             "MISTRAL_MODEL": os.getenv("MISTRAL_MODEL", "mistral-small-latest"),
             "CRAWL_MAX_PAGES": int(os.getenv("CRAWL_MAX_PAGES", "12")),
             "CRAWL_MAX_DEPTH": int(os.getenv("CRAWL_MAX_DEPTH", "1")),
+            "AGENCY_CONTEXT_MODE": os.getenv("AGENCY_CONTEXT_MODE", "excerpt"),
+            "AGENCY_CONTEXT_CHAR_LIMIT": int(os.getenv("AGENCY_CONTEXT_CHAR_LIMIT", "1500")),
         }
     )
 

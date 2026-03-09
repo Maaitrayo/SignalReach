@@ -7,10 +7,16 @@ from src.utils.models import PromptPayload, ProposalBundle
 
 
 def _split_sections(content: str) -> ProposalBundle:
-    sections = {"email": "", "proposal": "", "suggestions": ""}
+    sections = {"email": "", "outline": "", "proposal": "", "suggestions": ""}
     current = "email"
     for line in content.splitlines():
         lowered = line.strip().casefold()
+        if lowered == "email":
+            current = "email"
+            continue
+        if lowered.startswith("outline"):
+            current = "outline"
+            continue
         if lowered.startswith("proposal"):
             current = "proposal"
             continue
@@ -20,6 +26,7 @@ def _split_sections(content: str) -> ProposalBundle:
         sections[current] += line + "\n"
     return ProposalBundle(
         outreach_email=sections["email"].strip(),
+        proposal_outline=sections["outline"].strip(),
         proposal=sections["proposal"].strip(),
         improvement_suggestions=sections["suggestions"].strip(),
         raw_response=content,
@@ -33,6 +40,9 @@ class MistralClient(LLMClient):
         self._timeout_seconds = timeout_seconds
 
     def generate(self, prompt: PromptPayload) -> ProposalBundle:
+        return _split_sections(self.chat(prompt.system_message, prompt.user_message))
+
+    def chat(self, system_message: str, user_message: str, temperature: float = 0.3) -> str:
         response = requests.post(
             "https://api.mistral.ai/v1/chat/completions",
             headers={
@@ -42,14 +52,13 @@ class MistralClient(LLMClient):
             json={
                 "model": self._model,
                 "messages": [
-                    {"role": "system", "content": prompt.system_message},
-                    {"role": "user", "content": prompt.user_message},
+                    {"role": "system", "content": system_message},
+                    {"role": "user", "content": user_message},
                 ],
-                "temperature": 0.3,
+                "temperature": temperature,
             },
             timeout=self._timeout_seconds,
         )
         response.raise_for_status()
         payload = response.json()
-        content = payload["choices"][0]["message"]["content"]
-        return _split_sections(content)
+        return payload["choices"][0]["message"]["content"]

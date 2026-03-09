@@ -6,6 +6,7 @@ from urllib.parse import urljoin, urlparse
 import requests
 from bs4 import BeautifulSoup
 
+from src.parser.html_parser import clean_html_text
 from src.utils.models import CrawledPage
 
 
@@ -56,7 +57,14 @@ class SiteCrawler:
             if not response.ok or "html" not in response.headers.get("Content-Type", "").lower():
                 continue
 
-            pages.append(CrawledPage(url=url, title=_page_title(response.text), html=response.text, depth=depth))
+            pages.append(
+                CrawledPage(
+                    url=url,
+                    title=_page_title(response.text),
+                    cleaned_text=clean_html_text(response.text),
+                    depth=depth,
+                )
+            )
             if depth == self._max_depth:
                 continue
 
